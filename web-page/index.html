@@ -1,0 +1,2704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local LLM NPC - Private Educational NPCs</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --forest-green: #2d5a27;
+            --forest-dark: #1a3d1a;
+            --soil-brown: #5c3d2e;
+            --soil-dark: #3d2518;
+            --golden-sun: #f4a261;
+            --golden-bright: #ffd93d;
+            --parchment: #f5e6c8;
+            --deep-navy: #1a2a3a;
+            --sky-blue: #87ceeb;
+            --grass-green: #98d8aa;
+            --sunset-orange: #ff6b35;
+            --berry-purple: #9b59b6;
+            --tomato-red: #e74c3c;
+            --carrot-orange: #e67e22;
+            --lavender: #d4a5ff;
+            --pixel-border: 4px;
+            --pixel-unit: 4px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'VT323', monospace;
+            background-color: var(--parchment);
+            color: var(--deep-navy);
+            font-size: 24px;
+            line-height: 1.6;
+            cursor: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect x="6" y="0" width="4" height="4" fill="%231a2a3a"/><rect x="0" y="6" width="4" height="4" fill="%231a2a3a"/><rect x="6" y="6" width="4" height="4" fill="%231a2a3a"/><rect x="12" y="6" width="4" height="4" fill="%231a2a3a"/><rect x="6" y="12" width="4" height="4" fill="%231a2a3a"/></svg>') 8 8, auto;
+        }
+
+        ::-webkit-scrollbar {
+            width: 16px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--soil-brown);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--forest-green);
+            border: 2px solid var(--soil-brown);
+        }
+
+        h1, h2, h3, h4 {
+            font-family: 'Press Start 2P', cursive;
+            text-transform: uppercase;
+        }
+
+        .pixel-border {
+            border: var(--pixel-border) solid var(--deep-navy);
+            box-shadow: 
+                calc(var(--pixel-border) * -1) calc(var(--pixel-border) * -1) 0 var(--forest-green),
+                var(--pixel-border) calc(var(--pixel-border) * -1) 0 var(--forest-green),
+                calc(var(--pixel-border) * -1) var(--pixel-border) 0 var(--forest-green),
+                var(--pixel-border) var(--pixel-border) 0 var(--forest-green);
+        }
+
+        .pixel-border-gold {
+            box-shadow: 
+                calc(var(--pixel-border) * -1) calc(var(--pixel-border) * -1) 0 var(--golden-sun),
+                var(--pixel-border) calc(var(--pixel-border) * -1) 0 var(--golden-sun),
+                calc(var(--pixel-border) * -1) var(--pixel-border) 0 var(--golden-sun),
+                var(--pixel-border) var(--pixel-border) 0 var(--golden-sun);
+        }
+
+        .pixel-btn {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            padding: 16px 32px;
+            border: 4px solid var(--deep-navy);
+            background: linear-gradient(180deg, var(--golden-sun) 0%, var(--carrot-orange) 100%);
+            color: var(--deep-navy);
+            cursor: pointer;
+            transition: all 0.1s ease;
+            text-transform: uppercase;
+            box-shadow: 
+                4px 4px 0 var(--soil-dark);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pixel-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .pixel-btn:hover::before {
+            left: 100%;
+        }
+
+        .pixel-btn:hover {
+            transform: translate(2px, 2px);
+            box-shadow: 
+                2px 2px 0 var(--soil-dark);
+        }
+
+        .pixel-btn:active {
+            transform: translate(4px, 4px);
+            box-shadow: none;
+        }
+
+        .pixel-btn-secondary {
+            background: linear-gradient(180deg, var(--forest-green) 0%, var(--forest-dark) 100%);
+            color: var(--parchment);
+        }
+
+        .pixel-btn-purple {
+            background: linear-gradient(180deg, var(--berry-purple) 0%, #7d3c98 100%);
+            color: white;
+        }
+
+        .pixel-btn-red {
+            background: linear-gradient(180deg, var(--tomato-red) 0%, #c0392b 100%);
+            color: white;
+        }
+
+        /* Loading Screen */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, var(--sky-blue) 0%, var(--forest-green) 50%, var(--forest-dark) 100%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+
+        #loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-bar {
+            width: 300px;
+            height: 24px;
+            background: var(--soil-dark);
+            border: 4px solid var(--parchment);
+            padding: 4px;
+        }
+
+        .loading-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--forest-green), var(--golden-sun), var(--forest-green));
+            background-size: 200% 100%;
+            width: 0%;
+            animation: loadingShimmer 1s infinite;
+            transition: width 0.3s ease;
+        }
+
+        @keyframes loadingShimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .loading-text {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            color: var(--parchment);
+            margin-top: 20px;
+            text-shadow: 2px 2px 0 var(--deep-navy);
+        }
+
+        .loading-sprite {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 30px;
+            animation: bounce 0.5s ease-in-out infinite;
+        }
+
+        /* Scanline Effect */
+        .scanline-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.03) 0px,
+                rgba(0, 0, 0, 0.03) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* Particle Canvas */
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Sections */
+        section {
+            min-height: 100vh;
+            position: relative;
+            overflow: hidden;
+            padding: 80px 40px;
+        }
+
+        .section-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Dithered Background */
+        .dither-bg {
+            background-image: 
+                linear-gradient(45deg, rgba(45, 90, 39, 0.08) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(45, 90, 39, 0.08) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(45, 90, 39, 0.08) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(45, 90, 39, 0.08) 75%);
+            background-size: 8px 8px;
+        }
+
+        /* Hero Section */
+        #hero {
+            background: linear-gradient(180deg, 
+                var(--sky-blue) 0%, 
+                #a8e6cf 20%,
+                var(--grass-green) 40%, 
+                var(--forest-green) 70%, 
+                var(--forest-dark) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .hero-ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 150px;
+            background: var(--forest-dark);
+            z-index: 1;
+        }
+
+        .hero-ground::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 40px;
+            background: repeating-linear-gradient(
+                90deg,
+                var(--forest-green) 0px,
+                var(--forest-green) 20px,
+                #1a4d1a 20px,
+                #1a4d1a 25px,
+                var(--forest-green) 25px,
+                var(--forest-green) 40px
+            );
+        }
+
+        .hero-sprites {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .pixel-sprite {
+            position: absolute;
+            image-rendering: pixelated;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+
+        .hero-title {
+            font-size: 48px;
+            color: var(--golden-bright);
+            text-shadow: 
+                4px 4px 0 var(--soil-dark),
+                8px 8px 0 var(--deep-navy),
+                -2px -2px 0 var(--sunset-orange);
+            margin-bottom: 30px;
+            animation: bounce 2s ease-in-out infinite, glow 2s ease-in-out infinite alternate;
+            position: relative;
+            z-index: 20;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes glow {
+            0% { text-shadow: 4px 4px 0 var(--soil-dark), 8px 8px 0 var(--deep-navy), 0 0 20px var(--golden-sun); }
+            100% { text-shadow: 4px 4px 0 var(--soil-dark), 8px 8px 0 var(--deep-navy), 0 0 40px var(--golden-bright); }
+        }
+
+        .hero-tagline {
+            font-size: 28px;
+            color: var(--deep-navy);
+            background: linear-gradient(180deg, var(--parchment) 0%, #e8d4b0 100%);
+            padding: 20px 40px;
+            display: inline-block;
+            margin-bottom: 40px;
+            border: 6px solid var(--deep-navy);
+            box-shadow: 
+                6px 6px 0 var(--forest-green),
+                inset 0 0 20px rgba(244, 162, 97, 0.3);
+            position: relative;
+            z-index: 20;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 20;
+        }
+
+        .hero-npc {
+            position: absolute;
+            bottom: 120px;
+            left: 50px;
+            width: 180px;
+            height: 240px;
+            opacity: 0.8;
+            transition: all 0.3s ease;
+            z-index: 15;
+            animation: npcIdle 1s ease-in-out infinite;
+        }
+
+        @keyframes npcIdle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .hero-npc:hover {
+            opacity: 1;
+            transform: scale(1.15) translateY(-10px);
+            filter: drop-shadow(0 0 20px var(--golden-sun));
+        }
+
+        .hero-decorations {
+            position: absolute;
+            right: 50px;
+            bottom: 100px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 15;
+        }
+
+        .hero-decorations .pixel-sprite {
+            position: relative;
+        }
+
+        /* Cloud decorations */
+        .cloud {
+            position: absolute;
+            opacity: 0.6;
+            animation: cloudFloat 20s linear infinite;
+        }
+
+        @keyframes cloudFloat {
+            0% { transform: translateX(-100px); }
+            100% { transform: translateX(calc(100vw + 100px)); }
+        }
+
+        /* Scroll Animations */
+        .animate-on-scroll {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.6s ease-out;
+        }
+
+        .animate-on-scroll.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .slide-in-left {
+            transform: translateX(-100px);
+        }
+
+        .slide-in-left.visible {
+            transform: translateX(0);
+        }
+
+        /* Typewriter Effect */
+        .typewriter {
+            overflow: hidden;
+            white-space: nowrap;
+            animation: typing 3s steps(40, end);
+        }
+
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+
+        /* Problem Section */
+        #problem {
+            background: linear-gradient(180deg, 
+                linear-gradient(180deg, var(--parchment) 0%, #ffecd2 50%, #fcb69f 100%)
+            );
+            position: relative;
+        }
+
+        #problem::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(155, 89, 182, 0.1) 0%, transparent 30%),
+                radial-gradient(circle at 80% 70%, rgba(231, 76, 60, 0.1) 0%, transparent 30%);
+            pointer-events: none;
+        }
+
+        .speech-bubble {
+            width: 140px;
+            height: 120px;
+            background: linear-gradient(180deg, #fff 0%, var(--parchment) 100%);
+            border: 6px solid var(--deep-navy);
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 56px;
+            margin: 0 auto 40px;
+            position: relative;
+            animation: bubblePulse 2s ease-in-out infinite;
+            box-shadow: 
+                6px 6px 0 var(--forest-green),
+                inset 0 0 30px rgba(155, 89, 182, 0.2);
+        }
+
+        @keyframes bubblePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 20px solid transparent;
+            border-top-color: var(--deep-navy);
+        }
+
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 14px solid transparent;
+            border-top-color: #fff;
+            z-index: 1;
+        }
+
+        .problem-text {
+            max-width: 800px;
+            margin: 60px auto 50px;
+            font-size: 28px;
+            text-align: center;
+            background: linear-gradient(180deg, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0.4) 100%);
+            padding: 30px;
+            border: 4px solid var(--deep-navy);
+            border-radius: 20px;
+        }
+
+        .pain-point-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .pain-point-card {
+            background: linear-gradient(180deg, #fff 0%, var(--parchment) 100%);
+            padding: 30px;
+            text-align: center;
+            border: 6px solid var(--deep-navy);
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pain-point-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,215,0,0.3) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .pain-point-card:hover::before {
+            opacity: 1;
+        }
+
+        .pain-point-card:hover {
+            transform: translateY(-8px) rotate(-1deg);
+            box-shadow: 
+                8px 8px 0 var(--forest-green),
+                12px 12px 0 var(--golden-sun);
+        }
+
+        .pain-point-icon {
+            font-size: 56px;
+            margin-bottom: 20px;
+            filter: drop-shadow(2px 2px 0 var(--deep-navy));
+        }
+
+        .pain-point-title {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: var(--deep-navy);
+        }
+
+        .pain-point-desc {
+            font-size: 20px;
+            color: var(--soil-brown);
+        }
+
+        /* Solution Section */
+        #solution {
+            background: linear-gradient(180deg, 
+                #ffecd2 0%, 
+                #fcb69f 30%,
+                var(--forest-green) 60%, 
+                var(--forest-dark) 100%);
+            position: relative;
+        }
+
+        .solution-split {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+        }
+
+        @media (max-width: 900px) {
+            .solution-split {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .solution-garden {
+            width: 100%;
+            height: 450px;
+            background: linear-gradient(180deg, var(--sky-blue) 0%, #a8e6cf 30%, var(--grass-green) 50%, var(--forest-green) 80%, var(--soil-brown) 100%);
+            border: 6px solid var(--deep-navy);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                inset 0 0 50px rgba(0,0,0,0.2),
+                8px 8px 0 var(--soil-dark);
+        }
+
+        .sun {
+            position: absolute;
+            top: 30px;
+            right: 40px;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, var(--golden-bright) 0%, var(--golden-sun) 50%, var(--sunset-orange) 100%);
+            border-radius: 50%;
+            box-shadow: 
+                0 0 40px var(--golden-sun),
+                0 0 80px var(--golden-sun);
+            animation: sunGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes sunGlow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 40px var(--golden-sun), 0 0 80px var(--golden-sun); }
+            50% { transform: scale(1.1); box-shadow: 0 0 60px var(--golden-sun), 0 0 100px var(--golden-sun); }
+        }
+
+        .garden-element {
+            position: absolute;
+            bottom: 50px;
+            animation: sway 3s ease-in-out infinite;
+        }
+
+        @keyframes sway {
+            0%, 100% { transform: rotate(-3deg); }
+            50% { transform: rotate(3deg); }
+        }
+
+        .rainbow {
+            position: absolute;
+            top: 60px;
+            left: 30px;
+            width: 150px;
+            height: 80px;
+            border-radius: 150px 150px 0 0;
+            background: conic-gradient(
+                from 180deg,
+                red, orange, yellow, green, blue, indigo, violet, transparent
+            );
+            opacity: 0.4;
+            mask: radial-gradient(ellipse 100% 100% at 50% 100%, black 40%, transparent 45%);
+            -webkit-mask: radial-gradient(ellipse 100% 100% at 50% 100%, black 40%, transparent 45%);
+        }
+
+        .solution-features {
+            list-style: none;
+        }
+
+        .solution-feature {
+            padding: 25px;
+            margin-bottom: 20px;
+            background: linear-gradient(180deg, var(--parchment) 0%, #e8d4b0 100%);
+            border: 6px solid var(--deep-navy);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .solution-feature::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 8px;
+            background: linear-gradient(180deg, var(--golden-sun), var(--forest-green), var(--berry-purple), var(--tomato-red));
+        }
+
+        .solution-feature:hover {
+            background: linear-gradient(180deg, var(--golden-bright) 0%, var(--golden-sun) 100%);
+            transform: translateX(10px) scale(1.02);
+            box-shadow: 0 8px 0 var(--soil-dark);
+        }
+
+        .feature-icon {
+            font-size: 44px;
+            min-width: 70px;
+            text-align: center;
+            filter: drop-shadow(2px 2px 0 var(--deep-navy));
+        }
+
+        .feature-name {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            color: var(--deep-navy);
+        }
+
+        .feature-tooltip {
+            position: absolute;
+            right: 20px;
+            background: var(--deep-navy);
+            color: var(--parchment);
+            padding: 15px 20px;
+            font-size: 20px;
+            border: 4px solid var(--golden-sun);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            z-index: 200;
+            max-width: 280px;
+            transform: translateY(10px);
+        }
+
+        .solution-feature:hover .feature-tooltip {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Features Deep Dive */
+        #features {
+            background: linear-gradient(180deg, var(--deep-navy) 0%, #2c3e50 50%, var(--berry-purple) 100%);
+            color: var(--parchment);
+            position: relative;
+        }
+
+        #features::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 10% 20%, rgba(155, 89, 182, 0.2) 0%, transparent 30%),
+                radial-gradient(circle at 90% 80%, rgba(244, 162, 97, 0.2) 0%, transparent 30%);
+            pointer-events: none;
+        }
+
+        .section-title {
+            font-size: 32px;
+            text-align: center;
+            margin-bottom: 60px;
+            color: var(--golden-bright);
+            text-shadow: 
+                4px 4px 0 var(--deep-navy),
+                0 0 20px var(--golden-sun);
+            position: relative;
+        }
+
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 200px;
+            height: 6px;
+            background: linear-gradient(90deg, var(--golden-sun), var(--tomato-red), var(--berry-purple), var(--forest-green));
+            margin: 20px auto 0;
+            border: 3px solid var(--parchment);
+        }
+
+        .accordion {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .accordion-item {
+            background: linear-gradient(180deg, var(--soil-brown) 0%, var(--soil-dark) 100%);
+            margin-bottom: 20px;
+            border: 6px solid var(--parchment);
+            transition: all 0.3s ease;
+        }
+
+        .accordion-item:hover {
+            border-color: var(--golden-sun);
+            box-shadow: 0 0 20px rgba(244, 162, 97, 0.5);
+        }
+
+        .accordion-header {
+            padding: 25px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s ease;
+            background: linear-gradient(180deg, rgba(255,255,255,0.1) 0%, transparent 100%);
+        }
+
+        .accordion-header:hover {
+            background: linear-gradient(180deg, var(--forest-green) 0%, var(--soil-brown) 100%);
+        }
+
+        .accordion-header h3 {
+            font-size: 14px;
+            color: var(--parchment);
+        }
+
+        .accordion-icon {
+            font-size: 28px;
+            color: var(--golden-sun);
+            transition: transform 0.3s ease;
+        }
+
+        .accordion-item.active .accordion-icon {
+            transform: rotate(180deg);
+        }
+
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            background: rgba(0,0,0,0.4);
+        }
+
+        .accordion-item.active .accordion-content {
+            max-height: 600px;
+        }
+
+        .accordion-body {
+            padding: 30px;
+        }
+
+        .pixel-mockup {
+            width: 100%;
+            height: 220px;
+            background: linear-gradient(135deg, var(--forest-green) 0%, var(--deep-navy) 50%, var(--berry-purple) 100%);
+            border: 6px dashed var(--golden-sun);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 25px;
+            font-family: 'Press Start 2P', cursive;
+            color: var(--golden-bright);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pixel-mockup::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(45deg, transparent 48%, var(--golden-sun) 49%, var(--golden-sun) 51%, transparent 52%),
+                linear-gradient(-45deg, transparent 48%, var(--golden-sun) 49%, var(--golden-sun) 51%, transparent 52%);
+            background-size: 20px 20px;
+            opacity: 0.3;
+        }
+
+        .pixel-mockup-icon {
+            font-size: 64px;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 0 10px var(--golden-sun));
+        }
+
+        /* Architecture Section */
+        #architecture {
+            background: linear-gradient(180deg, var(--parchment) 0%, #c9e4ca 50%, var(--grass-green) 100%);
+            position: relative;
+        }
+
+        .ascii-diagram {
+            font-family: monospace;
+            font-size: 12px;
+            background: linear-gradient(180deg, #0a0a0a 0%, #1a1a1a 100%);
+            color: #00ff00;
+            padding: 30px;
+            overflow-x: auto;
+            border: 6px solid var(--forest-green);
+            white-space: pre;
+            line-height: 1.2;
+            margin-bottom: 40px;
+            box-shadow: 
+                inset 0 0 30px rgba(0,255,0,0.1),
+                8px 8px 0 var(--soil-dark);
+            position: relative;
+        }
+
+        .ascii-diagram::before {
+            content: 'SYSTEM ARCHITECTURE v1.0';
+            position: absolute;
+            top: -15px;
+            left: 20px;
+            background: var(--forest-green);
+            color: var(--parchment);
+            padding: 5px 15px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            border: 3px solid var(--parchment);
+        }
+
+        .architecture-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+        }
+
+        .arch-card {
+            background: linear-gradient(180deg, #fff 0%, var(--parchment) 100%);
+            border: 6px solid var(--deep-navy);
+            padding: 25px;
+            text-align: center;
+            cursor: pointer;
+            perspective: 1000px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .arch-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 0 var(--forest-green);
+        }
+
+        .arch-card-inner {
+            position: relative;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .arch-card:hover .arch-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .arch-card-front, .arch-card-back {
+            backface-visibility: hidden;
+        }
+
+        .arch-card-front {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .arch-card-icon {
+            font-size: 48px;
+        }
+
+        .arch-card-back {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform: rotateY(180deg);
+            background: linear-gradient(180deg, var(--forest-green) 0%, var(--forest-dark) 100%);
+            color: var(--parchment);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            border: 4px solid var(--golden-sun);
+        }
+
+        .arch-file-path {
+            font-size: 12px;
+            color: var(--golden-sun);
+            margin-bottom: 15px;
+            word-break: break-all;
+            font-family: monospace;
+        }
+
+        .arch-description {
+            font-size: 18px;
+        }
+
+        /* Tech Stack */
+        #techstack {
+            background: linear-gradient(180deg, var(--forest-green) 0%, var(--deep-navy) 50%, var(--soil-dark) 100%);
+            color: var(--parchment);
+            position: relative;
+        }
+
+        #techstack::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 30% 30%, rgba(244, 162, 97, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 70% 70%, rgba(155, 89, 182, 0.15) 0%, transparent 40%);
+            pointer-events: none;
+        }
+
+        .tech-badges {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 50px;
+        }
+
+        .tech-badge {
+            width: 160px;
+            height: 160px;
+            background: linear-gradient(180deg, var(--soil-brown) 0%, var(--soil-dark) 100%);
+            border: 6px solid var(--parchment);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .tech-badge::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: -8px;
+            right: -8px;
+            bottom: -8px;
+            border: 4px dashed var(--golden-sun);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .tech-badge:hover::before {
+            opacity: 1;
+        }
+
+        .tech-badge:hover {
+            transform: scale(1.1) rotate(5deg);
+            box-shadow: 
+                0 0 30px var(--golden-sun),
+                0 0 60px var(--forest-green);
+            border-color: var(--golden-sun);
+        }
+
+        .tech-badge-icon {
+            font-size: 56px;
+            filter: drop-shadow(2px 2px 0 var(--deep-navy));
+        }
+
+        .tech-badge-name {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            text-align: center;
+            color: var(--golden-sun);
+        }
+
+        /* Getting Started */
+        #getting-started {
+            background: linear-gradient(180deg, var(--parchment) 0%, #ffeaa7 50%, var(--golden-sun) 100%);
+            position: relative;
+        }
+
+        #getting-started::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(45deg, rgba(244, 162, 97, 0.1) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(244, 162, 97, 0.1) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(244, 162, 97, 0.1) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(244, 162, 97, 0.1) 75%);
+            background-size: 16px 16px;
+            pointer-events: none;
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            padding: 15px 30px;
+            background: linear-gradient(180deg, var(--soil-brown) 0%, var(--soil-dark) 100%);
+            color: var(--parchment);
+            border: 4px solid var(--deep-navy);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab-btn::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--golden-sun);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .tab-btn:hover::after,
+        .tab-btn.active::after {
+            transform: scaleX(1);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(180deg, var(--forest-green) 0%, var(--forest-dark) 100%);
+            transform: translateY(-4px);
+            box-shadow: 0 4px 0 var(--deep-navy);
+        }
+
+        .tab-content {
+            display: none;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .step-card {
+            background: linear-gradient(180deg, #fff 0%, var(--parchment) 100%);
+            border: 6px solid var(--deep-navy);
+            padding: 30px;
+            margin-bottom: 25px;
+            display: flex;
+            gap: 25px;
+            align-items: flex-start;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .step-card:hover {
+            transform: translateX(10px);
+            box-shadow: -10px 10px 0 var(--forest-green);
+        }
+
+        .step-number {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 28px;
+            background: linear-gradient(180deg, var(--tomato-red) 0%, #c0392b 100%);
+            color: white;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border: 4px solid var(--deep-navy);
+            box-shadow: 4px 4px 0 var(--deep-navy);
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            margin-bottom: 15px;
+            color: var(--forest-green);
+        }
+
+        .step-desc {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: var(--soil-brown);
+        }
+
+        .code-block {
+            background: linear-gradient(180deg, #1a1a1a 0%, #0a0a0a 100%);
+            color: #00ff00;
+            padding: 25px;
+            font-family: monospace;
+            font-size: 16px;
+            overflow-x: auto;
+            position: relative;
+            border: 4px solid var(--forest-green);
+            margin-top: 15px;
+            box-shadow: inset 0 0 20px rgba(0,255,0,0.1);
+        }
+
+        .code-block::before {
+            content: '>';
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--golden-sun);
+            font-size: 20px;
+            animation: cursorBlink 1s infinite;
+        }
+
+        @keyframes cursorBlink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--forest-green);
+            color: var(--parchment);
+            border: 3px solid var(--parchment);
+            padding: 8px 15px;
+            font-family: 'VT323', monospace;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .copy-btn:hover {
+            background: var(--golden-sun);
+            color: var(--deep-navy);
+            transform: scale(1.1);
+        }
+
+        /* Prerequisites */
+        #prerequisites {
+            background: linear-gradient(180deg, var(--deep-navy) 0%, var(--soil-dark) 50%, var(--soil-brown) 100%);
+            color: var(--parchment);
+            position: relative;
+        }
+
+        .checklist {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.05) 100%);
+            border: 4px solid var(--parchment);
+            transition: all 0.3s ease;
+        }
+
+        .checklist-item:hover {
+            background: linear-gradient(180deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.1) 100%);
+            transform: translateX(10px);
+        }
+
+        .pixel-checkbox {
+            width: 36px;
+            height: 36px;
+            background: var(--parchment);
+            border: 4px solid var(--deep-navy);
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+
+        .pixel-checkbox:hover {
+            transform: scale(1.1);
+        }
+
+        .pixel-checkbox.checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 28px;
+            color: var(--forest-green);
+            animation: checkBounce 0.3s ease;
+        }
+
+        @keyframes checkBounce {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            50% { transform: translate(-50%, -50%) scale(1.3); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .checklist-text {
+            flex: 1;
+        }
+
+        .checklist-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .checklist-link {
+            color: var(--golden-bright);
+            text-decoration: none;
+            font-size: 18px;
+            transition: all 0.2s ease;
+        }
+
+        .checklist-link:hover {
+            color: var(--golden-sun);
+            text-decoration: underline;
+        }
+
+        /* Video Section */
+        #video {
+            background: linear-gradient(180deg, var(--parchment) 0%, var(--grass-green) 50%, var(--forest-green) 100%);
+            position: relative;
+        }
+
+        .video-container {
+            max-width: 900px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .video-frame {
+            border: 10px solid var(--deep-navy);
+            box-shadow: 
+                10px 10px 0 var(--forest-green),
+                20px 20px 0 var(--golden-sun),
+                30px 30px 0 var(--soil-brown);
+            position: relative;
+            background: var(--deep-navy);
+            padding: 10px;
+        }
+
+        .video-frame iframe {
+            width: 100%;
+            aspect-ratio: 16/9;
+            display: block;
+            border: 4px solid var(--forest-green);
+        }
+
+        .video-cursor {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            animation: pulse 1.5s ease-in-out infinite;
+            filter: drop-shadow(0 0 10px var(--golden-sun));
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            50% { transform: translate(-50%, -50%) scale(1.3); opacity: 0.7; }
+        }
+
+        /* Attribution */
+        #attribution {
+            background: linear-gradient(180deg, var(--forest-green) 0%, var(--forest-dark) 50%, var(--deep-navy) 100%);
+            color: var(--parchment);
+            position: relative;
+        }
+
+        .credits-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 35px;
+            margin-bottom: 50px;
+        }
+
+        .credit-card {
+            background: linear-gradient(180deg, var(--deep-navy) 0%, #0a0a0a 100%);
+            padding: 35px;
+            border: 6px solid var(--parchment);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .credit-card:hover {
+            transform: translateY(-10px) rotate(2deg);
+            border-color: var(--golden-sun);
+            box-shadow: 0 15px 0 var(--golden-sun);
+        }
+
+        .credit-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 0 10px var(--golden-sun));
+        }
+
+        .credit-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            color: var(--golden-bright);
+            margin-bottom: 20px;
+        }
+
+        .credit-desc {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: var(--parchment);
+        }
+
+        .pixel-link {
+            display: inline-block;
+            background: linear-gradient(180deg, var(--golden-sun) 0%, var(--carrot-orange) 100%);
+            color: var(--deep-navy);
+            padding: 15px 30px;
+            text-decoration: none;
+            border: 4px solid var(--deep-navy);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            margin: 10px;
+            transition: all 0.2s ease;
+            box-shadow: 4px 4px 0 var(--deep-navy);
+        }
+
+        .pixel-link:hover {
+            background: linear-gradient(180deg, var(--golden-bright) 0%, var(--golden-sun) 100%);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 0 var(--deep-navy);
+        }
+
+        /* Contributing */
+        #contributing {
+            background: linear-gradient(180deg, var(--deep-navy) 0%, #2c3e50 50%, var(--forest-dark) 100%);
+            color: var(--parchment);
+            position: relative;
+        }
+
+        .contribute-grid {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 40px;
+            margin-bottom: 50px;
+        }
+
+        .sponsor-card, .stats-card {
+            background: linear-gradient(180deg, var(--soil-brown) 0%, var(--soil-dark) 100%);
+            padding: 35px;
+            border: 6px solid var(--golden-sun);
+            text-align: center;
+            min-width: 280px;
+            transition: all 0.3s ease;
+        }
+
+        .sponsor-card:hover, .stats-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px var(--golden-sun);
+        }
+
+        .sponsor-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .stat-number {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 40px;
+            color: var(--golden-bright);
+            margin: 20px 0;
+            text-shadow: 0 0 20px var(--golden-sun);
+        }
+
+        .stat-label {
+            font-size: 20px;
+            color: var(--parchment);
+        }
+
+        .projects-title {
+            text-align: center;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 18px;
+            margin: 50px 0 35px;
+            color: var(--golden-bright);
+        }
+
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .project-card {
+            background: linear-gradient(180deg, var(--forest-green) 0%, var(--forest-dark) 100%);
+            padding: 30px;
+            border: 6px solid var(--parchment);
+            transition: all 0.3s ease;
+        }
+
+        .project-card:hover {
+            transform: scale(1.02) translateY(-5px);
+            box-shadow: 0 10px 0 var(--golden-sun);
+            border-color: var(--golden-sun);
+        }
+
+        .project-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .project-name {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            margin-bottom: 15px;
+            color: var(--golden-bright);
+        }
+
+        .project-desc {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: var(--parchment);
+        }
+
+        /* Footer */
+        footer {
+            background: linear-gradient(180deg, var(--forest-green) 0%, var(--forest-dark) 100%);
+            color: var(--parchment);
+            padding: 80px 40px;
+            text-align: center;
+            position: relative;
+        }
+
+        .grass-border {
+            position: absolute;
+            top: -50px;
+            left: 0;
+            width: 100%;
+            height: 50px;
+            overflow: hidden;
+        }
+
+        .grass-blade {
+            position: absolute;
+            bottom: 0;
+            width: 20px;
+            background: var(--forest-green);
+            animation: grassWave 2s ease-in-out infinite;
+        }
+
+        @keyframes grassWave {
+            0%, 100% { transform: scaleY(1) skewX(0deg); }
+            50% { transform: scaleY(1.15) skewX(5deg); }
+        }
+
+        .footer-npc {
+            width: 120px;
+            height: 160px;
+            margin: 0 auto 30px;
+        }
+
+        .footer-github {
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+            background: linear-gradient(180deg, var(--deep-navy) 0%, #0a0a0a 100%);
+            padding: 20px 40px;
+            border: 6px solid var(--golden-sun);
+            color: var(--parchment);
+            text-decoration: none;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            margin-bottom: 40px;
+            transition: all 0.3s ease;
+        }
+
+        .footer-github:hover {
+            background: var(--soil-brown);
+            transform: scale(1.05);
+            box-shadow: 0 0 30px var(--golden-sun);
+        }
+
+        .footer-github-icon {
+            font-size: 32px;
+        }
+
+        .footer-attribution {
+            font-size: 22px;
+            color: var(--golden-bright);
+            margin-bottom: 20px;
+        }
+
+        .footer-copyright {
+            font-size: 16px;
+            opacity: 0.7;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 28px;
+            }
+
+            .hero-tagline {
+                font-size: 18px;
+                padding: 15px 25px;
+            }
+
+            .section-title {
+                font-size: 20px;
+            }
+
+            section {
+                padding: 60px 20px;
+            }
+
+            .ascii-diagram {
+                font-size: 9px;
+            }
+
+            .hero-npc {
+                width: 100px;
+                height: 140px;
+                left: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <svg class="loading-sprite" viewBox="0 0 64 80" xmlns="http://www.w3.org/2000/svg">
+            <rect x="20" y="0" width="24" height="24" fill="#5c3d2e"/>
+            <rect x="16" y="24" width="32" height="40" fill="#2d5a27"/>
+            <rect x="24" y="64" width="6" height="16" fill="#5c3d2e"/>
+            <rect x="34" y="64" width="6" height="16" fill="#5c3d2e"/>
+            <rect x="8" y="28" width="12" height="8" fill="#f5e6c8"/>
+            <rect x="44" y="28" width="12" height="8" fill="#f5e6c8"/>
+            <rect x="28" y="30" width="8" height="8" fill="#1a2a3a"/>
+            <rect x="22" y="8" width="4" height="4" fill="#ffd93d"/>
+            <rect x="38" y="8" width="4" height="4" fill="#ffd93d"/>
+        </svg>
+        <h1 style="font-family: 'Press Start 2P'; color: #ffd93d; font-size: 24px; margin-bottom: 30px; text-shadow: 4px 4px 0 #5c3d2e;">LOADING...</h1>
+        <div class="loading-bar">
+            <div class="loading-bar-fill" id="loading-bar"></div>
+        </div>
+        <p class="loading-text">Growing your garden...</p>
+    </div>
+
+    <!-- Particle Canvas -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- Hero Section -->
+    <section id="hero">
+        <div class="scanline-overlay"></div>
+        <div class="hero-sprites" id="hero-sprites"></div>
+        
+        <!-- Animated Clouds -->
+        <div class="cloud" style="top: 15%; animation-delay: 0s;">
+            <svg width="120" height="60" viewBox="0 0 120 60">
+                <rect x="20" y="20" width="20" height="20" fill="white" opacity="0.8"/>
+                <rect x="40" y="10" width="30" height="30" fill="white" opacity="0.9"/>
+                <rect x="70" y="20" width="25" height="20" fill="white" opacity="0.8"/>
+                <rect x="50" y="25" width="20" height="20" fill="white"/>
+            </svg>
+        </div>
+        <div class="cloud" style="top: 25%; animation-delay: 7s;">
+            <svg width="100" height="50" viewBox="0 0 100 50">
+                <rect x="10" y="15" width="25" height="20" fill="white" opacity="0.7"/>
+                <rect x="35" y="5" width="35" height="30" fill="white" opacity="0.85"/>
+                <rect x="60" y="15" width="20" height="20" fill="white" opacity="0.7"/>
+            </svg>
+        </div>
+
+        <div class="hero-ground"></div>
+        
+        <div class="section-content" style="z-index: 20;">
+            <h1 class="hero-title animate-on-scroll">Local LLM NPC</h1>
+            <div class="hero-tagline animate-on-scroll" style="transition-delay: 0.2s;">
+                Private, On-Device Educational NPCs Powered by Gemma 3n and Godot 4
+            </div>
+            <div class="hero-buttons animate-on-scroll" style="transition-delay: 0.4s;">
+                <button class="pixel-btn" onclick="scrollToSection('problem')">Explore the Project</button>
+                <a href="https://github.com/harsh77788/local-llm-npc" class="pixel-btn pixel-btn-secondary">View on GitHub</a>
+            </div>
+        </div>
+
+        <!-- NPC Character -->
+        <div class="hero-npc">
+            <svg viewBox="0 0 80 100" xmlns="http://www.w3.org/2000/svg">
+                <!-- Hat -->
+                <rect x="15" y="0" width="50" height="8" fill="#5c3d2e"/>
+                <rect x="20" y="8" width="40" height="8" fill="#3d2518"/>
+                <rect x="25" y="16" width="30" height="4" fill="#5c3d2e"/>
+                <!-- Face -->
+                <rect x="20" y="20" width="40" height="35" fill="#f5e6c8"/>
+                <!-- Eyes -->
+                <rect x="28" y="28" width="8" height="8" fill="#1a2a3a"/>
+                <rect x="44" y="28" width="8" height="8" fill="#1a2a3a"/>
+                <rect x="30" y="29" width="4" height="4" fill="white"/>
+                <rect x="46" y="29" width="4" height="4" fill="white"/>
+                <!-- Eyebrows -->
+                <rect x="26" y="25" width="10" height="3" fill="#5c3d2e"/>
+                <rect x="44" y="25" width="10" height="3" fill="#5c3d2e"/>
+                <!-- Nose -->
+                <rect x="37" y="36" width="6" height="8" fill="#e8d4b0"/>
+                <!-- Mouth -->
+                <rect x="30" y="46" width="20" height="4" fill="#c0392b"/>
+                <!-- Cheeks -->
+                <rect x="22" y="40" width="6" height="6" fill="#ffb6c1" opacity="0.5"/>
+                <rect x="52" y="40" width="6" height="6" fill="#ffb6c1" opacity="0.5"/>
+                <!-- Body -->
+                <rect x="15" y="55" width="50" height="40" fill="#2d5a27"/>
+                <rect x="20" y="58" width="40" height="34" fill="#1a3d1a"/>
+                <!-- Apron -->
+                <rect x="25" y="60" width="30" height="30" fill="#f5e6c8"/>
+                <rect x="30" y="65" width="20" height="4" fill="#2d5a27"/>
+                <!-- Arms -->
+                <rect x="5" y="58" width="12" height="30" fill="#f5e6c8"/>
+                <rect x="63" y="58" width="12" height="30" fill="#f5e6c8"/>
+                <!-- Gloves -->
+                <rect x="5" y="88" width="12" height="10" fill="#2d5a27"/>
+                <rect x="63" y="88" width="12" height="10" fill="#2d5a27"/>
+                <!-- Legs -->
+                <rect x="25" y="95" width="10" height="5" fill="#5c3d2e"/>
+                <rect x="45" y="95" width="10" height="5" fill="#5c3d2e"/>
+            </svg>
+        </div>
+
+        <!-- Decorative Flowers -->
+        <div class="hero-decorations">
+            <svg width="40" height="60" class="pixel-sprite" style="animation-delay: 0.5s;">
+                <rect x="17" y="35" width="6" height="25" fill="#5c3d2e"/>
+                <circle cx="20" cy="25" r="12" fill="#e74c3c"/>
+                <circle cx="14" cy="20" r="8" fill="#c0392b"/>
+                <circle cx="26" cy="20" r="8" fill="#c0392b"/>
+                <circle cx="20" cy="15" r="8" fill="#c0392b"/>
+                <circle cx="20" cy="25" r="5" fill="#ffd93d"/>
+            </svg>
+            <svg width="50" height="70" class="pixel-sprite" style="animation-delay: 1s;">
+                <rect x="22" y="40" width="6" height="30" fill="#5c3d2e"/>
+                <ellipse cx="25" cy="25" rx="15" ry="18" fill="#2d5a27"/>
+                <ellipse cx="18" cy="20" rx="8" ry="10" fill="#1a3d1a"/>
+                <ellipse cx="32" cy="22" rx="7" ry="9" fill="#1a3d1a"/>
+                <circle cx="25" cy="28" r="4" fill="#f4a261"/>
+            </svg>
+        </div>
+    </section>
+
+    <!-- Problem Statement -->
+    <section id="problem">
+        <div class="section-content">
+            <div class="speech-bubble animate-on-scroll">
+                <svg width="60" height="60" viewBox="0 0 60 60">
+                    <rect x="10" y="10" width="10" height="10" fill="#e74c3c"/>
+                    <rect x="20" y="10" width="10" height="10" fill="#e74c3c"/>
+                    <rect x="30" y="10" width="10" height="10" fill="#e74c3c"/>
+                    <rect x="10" y="20" width="10" height="10" fill="#e74c3c"/>
+                    <rect x="30" y="20" width="10" height="10" fill="#e74c3c"/>
+                    <rect x="10" y="30" width="10" height="10" fill="#e74c3c"/>
+                    <rect x="20" y="30" width="10" height="10" fill="#fff"/>
+                    <rect x="30" y="30" width="10" height="10" fill="#e74c3c"/>
+                    <rect x="10" y="40" width="10" height="10" fill="#e74c3c"/>
+                    <rect x="30" y="40" width="10" height="10" fill="#e74c3c"/>
+                    <rect x="10" y="50" width="10" height="10" fill="#e74c3c"/>
+                    <rect x="20" y="50" width="10" height="10" fill="#e74c3c"/>
+                    <rect x="30" y="50" width="10" height="10" fill="#e74c3c"/>
+                </svg>
+            </div>
+            <h2 class="section-title animate-on-scroll">The Challenge</h2>
+            <p class="problem-text animate-on-scroll">
+                Educational access remains limited in regions with poor connectivity, 
+                while privacy concerns grow around cloud-based AI systems. 
+                Traditional learning platforms require constant internet access 
+                and compromise user data privacy.
+            </p>
+            
+            <div class="pain-point-grid">
+                <div class="pain-point-card animate-on-scroll" style="transition-delay: 0.1s;">
+                    <div class="pain-point-icon">
+                        <svg width="56" height="56" viewBox="0 0 56 56">
+                            <rect x="8" y="8" width="40" height="40" fill="#5c3d2e" rx="4"/>
+                            <rect x="12" y="12" width="32" height="32" fill="#3d2518"/>
+                            <rect x="20" y="20" width="6" height="6" fill="#e74c3c"/>
+                            <rect x="30" y="20" width="6" height="6" fill="#e74c3c"/>
+                            <rect x="20" y="30" width="16" height="6" fill="#e74c3c"/>
+                            <rect x="18" y="18" width="2" height="2" fill="#fff"/>
+                            <rect x="28" y="18" width="2" height="2" fill="#fff"/>
+                        </svg>
+                    </div>
+                    <h4 class="pain-point-title">Privacy Concerns</h4>
+                    <p class="pain-point-desc">Cloud AI sends user data to external servers, raising security issues</p>
+                </div>
+                <div class="pain-point-card animate-on-scroll" style="transition-delay: 0.2s;">
+                    <div class="pain-point-icon">
+                        <svg width="56" height="56" viewBox="0 0 56 56">
+                            <circle cx="28" cy="28" r="22" fill="#e67e22" stroke="#5c3d2e" stroke-width="4"/>
+                            <rect x="24" y="12" width="8" height="16" fill="#f5e6c8"/>
+                            <circle cx="28" cy="28" r="10" fill="#f5e6c8"/>
+                            <rect x="26" y="20" width="4" height="16" fill="#5c3d2e"/>
+                            <rect x="20" y="26" width="16" height="4" fill="#5c3d2e"/>
+                            <!-- WiFi waves -->
+                            <rect x="14" y="42" width="4" height="4" fill="#e67e22"/>
+                            <rect x="26" y="42" width="4" height="4" fill="#e67e22"/>
+                            <rect x="38" y="42" width="4" height="4" fill="#e67e22"/>
+                        </svg>
+                    </div>
+                    <h4 class="pain-point-title">Offline Learning</h4>
+                    <p class="pain-point-desc">Internet dependency prevents access in low-connectivity regions</p>
+                </div>
+                <div class="pain-point-card animate-on-scroll" style="transition-delay: 0.3s;">
+                    <div class="pain-point-icon">
+                        <svg width="56" height="56" viewBox="0 0 56 56">
+                            <rect x="8" y="20" width="40" height="24" fill="#2d5a27" stroke="#1a3d1a" stroke-width="4"/>
+                            <rect x="12" y="24" width="32" height="16" fill="#1a3d1a"/>
+                            <!-- Globe lines -->
+                            <rect x="16" y="28" width="24" height="2" fill="#2d5a27"/>
+                            <rect x="16" y="34" width="24" height="2" fill="#2d5a27"/>
+                            <rect x="26" y="24" width="2" height="16" fill="#2d5a27"/>
+                            <!-- Connection indicators -->
+                            <rect x="20" y="44" width="4" height="4" fill="#e74c3c"/>
+                            <rect x="26" y="44" width="4" height="4" fill="#e67e22"/>
+                            <rect x="32" y="44" width="4" height="4" fill="#2d5a27"/>
+                        </svg>
+                    </div>
+                    <h4 class="pain-point-title">Internet Dependency</h4>
+                    <p class="pain-point-desc">Traditional educational games require constant online connectivity</p>
+                </div>
+                <div class="pain-point-card animate-on-scroll" style="transition-delay: 0.4s;">
+                    <div class="pain-point-icon">
+                        <svg width="56" height="56" viewBox="0 0 56 56">
+                            <!-- Robot/Chip -->
+                            <rect x="12" y="12" width="32" height="32" fill="#5c3d2e" rx="4"/>
+                            <rect x="16" y="16" width="24" height="24" fill="#3d2518"/>
+                            <!-- Circuit lines -->
+                            <rect x="20" y="22" width="16" height="2" fill="#00ff00"/>
+                            <rect x="20" y="28" width="12" height="2" fill="#00ff00"/>
+                            <rect x="20" y="34" width="16" height="2" fill="#00ff00"/>
+                            <rect x="26" y="22" width="2" height="14" fill="#00ff00"/>
+                            <!-- Pins -->
+                            <rect x="16" y="44" width="4" height="6" fill="#5c3d2e"/>
+                            <rect x="26" y="44" width="4" height="6" fill="#5c3d2e"/>
+                            <rect x="36" y="44" width="4" height="6" fill="#5c3d2e"/>
+                        </svg>
+                    </div>
+                    <h4 class="pain-point-title">Resource Constraints</h4>
+                    <p class="pain-point-desc">Edge devices like Jetson Orin Nano need optimized AI solutions</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Solution Overview -->
+    <section id="solution">
+        <div class="section-content">
+            <h2 class="section-title animate-on-scroll">Our Solution</h2>
+            
+            <div class="solution-split">
+                <div class="solution-garden animate-on-scroll slide-in-left">
+                    <!-- Sun -->
+                    <div class="sun"></div>
+                    
+                    <!-- Rainbow -->
+                    <div class="rainbow"></div>
+                    
+                    <!-- Animated Plants -->
+                    <div class="garden-element" style="left: 15%; animation-delay: 0s;">
+                        <svg width="50" height="80" viewBox="0 0 50 80">
+                            <rect x="20" y="45" width="10" height="35" fill="#5c3d2e"/>
+                            <!-- Flower -->
+                            <circle cx="25" cy="30" r="15" fill="#e74c3c"/>
+                            <circle cx="18" cy="22" r="10" fill="#c0392b"/>
+                            <circle cx="32" cy="22" r="10" fill="#c0392b"/>
+                            <circle cx="18" cy="38" r="10" fill="#c0392b"/>
+                            <circle cx="32" cy="38" r="10" fill="#c0392b"/>
+                            <circle cx="25" cy="30" r="6" fill="#ffd93d"/>
+                        </svg>
+                    </div>
+                    <div class="garden-element" style="left: 40%; animation-delay: 0.7s;">
+                        <svg width="60" height="90" viewBox="0 0 60 90">
+                            <rect x="25" y="50" width="10" height="40" fill="#5c3d2e"/>
+                            <!-- Tree -->
+                            <ellipse cx="30" cy="35" rx="25" ry="30" fill="#2d5a27"/>
+                            <ellipse cx="20" cy="25" rx="12" ry="15" fill="#1a3d1a"/>
+                            <ellipse cx="40" cy="30" rx="10" ry="12" fill="#1a3d1a"/>
+                            <ellipse cx="30" cy="20" rx="8" ry="10" fill="#98d8aa"/>
+                        </svg>
+                    </div>
+                    <div class="garden-element" style="left: 65%; animation-delay: 1.4s;">
+                        <svg width="40" height="70" viewBox="0 0 40 70">
+                            <rect x="15" y="40" width="10" height="30" fill="#5c3d2e"/>
+                            <!-- Sunflower -->
+                            <circle cx="20" cy="25" r="18" fill="#ffd93d"/>
+                            <circle cx="10" cy="20" r="6" fill="#f4a261"/>
+                            <circle cx="30" cy="20" r="6" fill="#f4a261"/>
+                            <circle cx="10" cy="32" r="6" fill="#f4a261"/>
+                            <circle cx="30" cy="32" r="6" fill="#f4a261"/>
+                            <circle cx="14" cy="14" r="5" fill="#f4a261"/>
+                            <circle cx="26" cy="14" r="5" fill="#f4a261"/>
+                            <circle cx="20" cy="25" r="8" fill="#5c3d2e"/>
+                        </svg>
+                    </div>
+                    <div class="garden-element" style="left: 85%; animation-delay: 2.1s;">
+                        <svg width="35" height="60" viewBox="0 0 35 60">
+                            <rect x="12" y="35" width="10" height="25" fill="#5c3d2e"/>
+                            <path d="M17 35 Q5 20 17 5 Q29 20 17 35" fill="#2d5a27"/>
+                            <path d="M17 30 Q9 20 17 10" stroke="#1a3d1a" stroke-width="2" fill="none"/>
+                        </svg>
+                    </div>
+                    
+                    <!-- Ground -->
+                    <div style="position: absolute; bottom: 0; left: 0; width: 100%; height: 60px; background: linear-gradient(0deg, #5c3d2e 0%, #3d2518 100%);">
+                        <div style="position: absolute; top: 0; left: 0; width: 100%; height: 8px; background: #2d5a27;"></div>
+                    </div>
+                    
+                    <!-- Butterflies -->
+                    <div style="position: absolute; top: 30%; left: 30%; animation: float 4s infinite;">
+                        <svg width="20" height="20" viewBox="0 0 20 20">
+                            <ellipse cx="5" cy="10" rx="5" ry="8" fill="#d4a5ff"/>
+                            <ellipse cx="15" cy="10" rx="5" ry="8" fill="#d4a5ff"/>
+                            <rect x="9" y="5" width="2" height="15" fill="#1a2a3a"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <ul class="solution-features animate-on-scroll" style="transition-delay: 0.2s;">
+                    <li class="solution-feature" style="transition-delay: 0.1s;">
+                        <span class="feature-icon">🤖</span>
+                        <span class="feature-name">On-Device AI</span>
+                        <div class="feature-tooltip">Gemma 3n runs entirely on your device</div>
+                    </li>
+                    <li class="solution-feature" style="transition-delay: 0.2s;">
+                        <span class="feature-icon">📴</span>
+                        <span class="feature-name">Offline-First</span>
+                        <div class="feature-tooltip">No internet required for core features</div>
+                    </li>
+                    <li class="solution-feature" style="transition-delay: 0.3s;">
+                        <span class="feature-icon">🔐</span>
+                        <span class="feature-name">Privacy-Preserving</span>
+                        <div class="feature-tooltip">Your data never leaves your device</div>
+                    </li>
+                    <li class="solution-feature" style="transition-delay: 0.4s;">
+                        <span class="feature-icon">📚</span>
+                        <span class="feature-name">Educational NPCs</span>
+                        <div class="feature-tooltip">Socratic dialogue for hands-on learning</div>
+                    </li>
+                    <li class="solution-feature" style="transition-delay: 0.5s;">
+                        <span class="feature-icon">🖥️</span>
+                        <span class="feature-name">Cross-Platform</span>
+                        <div class="feature-tooltip">Works on Windows, Linux, and edge devices</div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Key Features Deep Dive -->
+    <section id="features">
+        <div class="scanline-overlay"></div>
+        <div class="section-content">
+            <h2 class="section-title animate-on-scroll">Key Features</h2>
+            
+            <div class="accordion">
+                <div class="accordion-item animate-on-scroll">
+                    <div class="accordion-header">
+                        <h3>Educational NPC with Socratic Dialogue</h3>
+                        <span class="accordion-icon">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            <div class="pixel-mockup">
+                                <div class="pixel-mockup-icon">💬</div>
+                                <div>NPC Conversation UI</div>
+                            </div>
+                            <p>Interactive NPCs guide students through learning using the Socratic method, asking questions to encourage critical thinking and deeper understanding.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="accordion-item animate-on-scroll" style="transition-delay: 0.1s;">
+                    <div class="accordion-header">
+                        <h3>Progress Tracking & Assessment</h3>
+                        <span class="accordion-icon">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            <div class="pixel-mockup">
+                                <div class="pixel-mockup-icon">📊</div>
+                                <div>Progress Dashboard</div>
+                            </div>
+                            <p>Track learning checkpoints, completed topics, and assessments. The system adapts difficulty based on learner performance.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="accordion-item animate-on-scroll" style="transition-delay: 0.2s;">
+                    <div class="accordion-header">
+                        <h3>Customizable AI Host</h3>
+                        <span class="accordion-icon">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            <div class="pixel-mockup">
+                                <div class="pixel-mockup-icon">⚙️</div>
+                                <div>Settings Panel</div>
+                            </div>
+                            <p>Easily configure your Ollama/Gemma 3n endpoint and select from various AI models including gemma3n:e4b and gemma3n:e2b.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="accordion-item animate-on-scroll" style="transition-delay: 0.3s;">
+                    <div class="accordion-header">
+                        <h3>Garden Environment</h3>
+                        <span class="accordion-icon">▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            <div class="pixel-mockup">
+                                <div class="pixel-mockup-icon">🌻</div>
+                                <div>Garden Scene</div>
+                            </div>
+                            <p>Beautiful garden setting with diverse plants, composting areas, and demonstration plots for hands-on learning experiences.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Project Architecture -->
+    <section id="architecture" class="dither-bg">
+        <div class="section-content">
+            <h2 class="section-title animate-on-scroll">Project Architecture</h2>
+            
+            <pre class="ascii-diagram animate-on-scroll">
+┌─────────────────────────────────────────────────────────────┐
+│                     👤 GAME PLAYER                          │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│                 💬 CONVERSATION SYSTEM                       │
+│  ┌──────────────┐  ┌──────────────────┐  ┌──────────────┐  │
+│  │ 🌱 NPC       │  │   📝 CONVERSATION│  │  💾 GAME     │  │
+│  │   GARDENER   │──▶│      MANAGER     │──│    DATA      │  │
+│  │  (BackStory) │  │                  │  │  (Settings)  │  │
+│  └──────────────┘  └──────────────────┘  └──────────────┘  │
+│                            │                                 │
+│                            ▼                                 │
+│  ┌─────────────────────────────────────────────────────┐   │
+│  │            📚 EDUCATIONAL CONVERSATION               │   │
+│  │   • Progress Tracker  • Learning Session  • Subject  │   │
+│  └─────────────────────────────────────────────────────┘   │
+│                            │                                 │
+│                            ▼                                 │
+│  ┌────────────┐  ┌─────────────────┐  ┌────────────────┐   │
+│  │  🎯 EVENT  │  │  📋 RESPONSE    │  │   📜 RESPONSE  │   │
+│  │  HANDLER   │  │    HANDLER      │  │     SCHEMA     │   │
+│  └────────────┘  └─────────────────┘  └────────────────┘   │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    🦙 OLLAMA SERVICE                         │
+│              (HTTP Client - Singleton Pattern)               │
+│                         ┌────────┐                           │
+│                         │ 🤖 OLLAMA SERVER │                 │
+│                         └────┬────┘                           │
+│                              │                                │
+│                   ┌──────────┴──────────┐                    │
+│                   │    💎 Gemma 3n      │                    │
+│                   │    (e4b or e2b)     │                    │
+│                   └─────────────────────┘                    │
+└─────────────────────────────────────────────────────────────┘
+            </pre>
+            
+            <div class="architecture-cards">
+                <div class="arch-card animate-on-scroll" style="transition-delay: 0.1s;">
+                    <div class="arch-card-inner">
+                        <div class="arch-card-front">
+                            <div class="arch-card-icon">💬</div>
+                            <h4>Conversation.cs</h4>
+                        </div>
+                        <div class="arch-card-back">
+                            <div class="arch-file-path">ASSETS/PREFABS/BUNDLE/UI/Conversation/SCRIPTS/Conversation.cs</div>
+                            <div class="arch-description">Core NPC conversation logic, signal dispatching, state management</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="arch-card animate-on-scroll" style="transition-delay: 0.2s;">
+                    <div class="arch-card-inner">
+                        <div class="arch-card-front">
+                            <div class="arch-card-icon">📚</div>
+                            <h4>EducationalConversation.cs</h4>
+                        </div>
+                        <div class="arch-card-back">
+                            <div class="arch-file-path">ASSETS/PREFABS/BUNDLE/UI/Conversation/SCRIPTS/EducationalConversation.cs</div>
+                            <div class="arch-description">Manages educational content, tracks progress, interfaces with learning modules</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="arch-card animate-on-scroll" style="transition-delay: 0.3s;">
+                    <div class="arch-card-inner">
+                        <div class="arch-card-front">
+                            <div class="arch-card-icon">🦙</div>
+                            <h4>OllamaService.cs</h4>
+                        </div>
+                        <div class="arch-card-back">
+                            <div class="arch-file-path">ASSETS/PREFABS/BUNDLE/UI/Conversation/SCRIPTS/OllamaService/OllamaService.cs</div>
+                            <div class="arch-description">Communication with Ollama server, sends prompts, receives AI responses</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="arch-card animate-on-scroll" style="transition-delay: 0.4s;">
+                    <div class="arch-card-inner">
+                        <div class="arch-card-front">
+                            <div class="arch-card-icon">💾</div>
+                            <h4>GameData.cs</h4>
+                        </div>
+                        <div class="arch-card-back">
+                            <div class="arch-file-path">ASSETS/SCRIPTS/Global/GameData.cs</div>
+                            <div class="arch-description">Manages persistent game data, Ollama host config, subject selection</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="arch-card animate-on-scroll" style="transition-delay: 0.5s;">
+                    <div class="arch-card-inner">
+                        <div class="arch-card-front">
+                            <div class="arch-card-icon">🎯</div>
+                            <h4>ConversationStarter.cs</h4>
+                        </div>
+                        <div class="arch-card-back">
+                            <div class="arch-file-path">ASSETS/PREFABS/BUNDLE/ConversationStarter/SCRIPTS/ConversationStarter.cs</div>
+                            <div class="arch-description">Initializes and triggers new conversations with NPCs</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="arch-card animate-on-scroll" style="transition-delay: 0.6s;">
+                    <div class="arch-card-inner">
+                        <div class="arch-card-front">
+                            <div class="arch-card-icon">⚙️</div>
+                            <h4>Settings.cs</h4>
+                        </div>
+                        <div class="arch-card-back">
+                            <div class="arch-file-path">ASSETS/PREFABS/settings/Settings.cs</div>
+                            <div class="arch-description">UI for configuring Ollama host, model selection, subject area</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tech Stack -->
+    <section id="techstack">
+        <div class="section-content">
+            <h2 class="section-title animate-on-scroll">Tech Stack</h2>
+            
+            <div class="tech-badges">
+                <div class="tech-badge animate-on-scroll" style="transition-delay: 0.1s;">
+                    <div class="tech-badge-icon">🎮</div>
+                    <div class="tech-badge-name">Godot 4.4.1</div>
+                </div>
+                <div class="tech-badge animate-on-scroll" style="transition-delay: 0.2s;">
+                    <div class="tech-badge-icon">🔷</div>
+                    <div class="tech-badge-name">.NET 8.0</div>
+                </div>
+                <div class="tech-badge animate-on-scroll" style="transition-delay: 0.3s;">
+                    <div class="tech-badge-icon">🦙</div>
+                    <div class="tech-badge-name">Ollama</div>
+                </div>
+                <div class="tech-badge animate-on-scroll" style="transition-delay: 0.4s;">
+                    <div class="tech-badge-icon">💎</div>
+                    <div class="tech-badge-name">Gemma 3n</div>
+                </div>
+                <div class="tech-badge animate-on-scroll" style="transition-delay: 0.5s;">
+                    <div class="tech-badge-icon">🇨#</div>
+                    <div class="tech-badge-name">C#</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Getting Started -->
+    <section id="getting-started">
+        <div class="section-content">
+            <h2 class="section-title animate-on-scroll">Getting Started</h2>
+            
+            <div class="tabs animate-on-scroll">
+                <button class="tab-btn active" onclick="showTab('windows')">Windows</button>
+                <button class="tab-btn" onclick="showTab('linux')">Linux</button>
+                <button class="tab-btn" onclick="showTab('prebuilt')">Run Prebuilt</button>
+            </div>
+            
+            <div id="windows" class="tab-content active">
+                <div class="step-card animate-on-scroll" style="transition-delay: 0.1s;">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h4 class="step-title">Install Prerequisites</h4>
+                        <p class="step-desc">Download and install Godot 4.4.1 Mono and .NET SDK 8.0+</p>
+                        <div class="code-block">
+                            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                            # Download Godot 4.4.1 Mono
+# Download .NET SDK 8.0+
+# Install both with default settings
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="step-card animate-on-scroll" style="transition-delay: 0.2s;">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h4 class="step-title">Install & Configure Ollama</h4>
+                        <p class="step-desc">Download Ollama from ollama.com and set environment variable</p>
+                        <div class="code-block">
+                            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                            # Download from https://ollama.com
+# Set environment variable
+set OLLAMA_HOST=0.0.0.0
+# Restart Ollama app
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="step-card animate-on-scroll" style="transition-delay: 0.3s;">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h4 class="step-title">Download AI Model</h4>
+                        <p class="step-desc">Pull the Gemma 3n model (e4b for larger, e2b for smaller)</p>
+                        <div class="code-block">
+                            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                            ollama pull gemma3n:e4b
+# Or for smaller model:
+ollama pull gemma3n:e2b
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="step-card animate-on-scroll" style="transition-delay: 0.4s;">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h4 class="step-title">Open in Godot & Run</h4>
+                        <p class="step-desc">Clone the repo and open in Godot editor</p>
+                        <div class="code-block">
+                            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                            git clone https://github.com/harsh77788/local-llm-npc.git
+cd local-llm-npc
+# Open in Godot 4.4.1 Mono and press Play
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="linux" class="tab-content">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h4 class="step-title">Install Prerequisites</h4>
+                        <div class="code-block">
+                            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                            # Install Godot 4.4.1 Mono and .NET SDK 8.0+
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h4 class="step-title">Install & Configure Ollama</h4>
+                        <div class="code-block">
+                            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                            curl -fsSL https://ollama.com/install.sh | sh
+sudo nano /etc/systemd/system/ollama.service
+# Add: Environment="OLLAMA_HOST=0.0.0.0"
+sudo systemctl daemon-reload
+sudo systemctl restart ollama.service
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h4 class="step-title">Download & Run</h4>
+                        <div class="code-block">
+                            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                            ollama pull gemma3n:e4b
+git clone https://github.com/harsh77788/local-llm-npc.git
+cd local-llm-npc
+./godot --editor
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="prebuilt" class="tab-content">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h4 class="step-title">Install Ollama & Model</h4>
+                        <div class="code-block">
+                            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                            # Install Ollama, then:
+ollama pull gemma3n:e4b
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h4 class="step-title">Run Prebuilt Executable</h4>
+                        <div class="code-block">
+                            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                            # Windows:
+BIN\WINDOWS\local-llm-npc (4.4).exe
+
+# Linux:
+./BIN/LINUX/local-llm-npc (4.4).x86_64
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Prerequisites -->
+    <section id="prerequisites">
+        <div class="section-content">
+            <h2 class="section-title animate-on-scroll">Prerequisites Checklist</h2>
+            
+            <div class="checklist">
+                <div class="checklist-item animate-on-scroll" style="transition-delay: 0.1s;">
+                    <div class="pixel-checkbox" onclick="this.classList.toggle('checked')"></div>
+                    <div class="checklist-text">
+                        <div class="checklist-title">Godot Engine 4.4.1 (Mono/C#)</div>
+                        <a href="https://godotengine.org/download" target="_blank" class="checklist-link">Download Godot →</a>
+                    </div>
+                </div>
+                
+                <div class="checklist-item animate-on-scroll" style="transition-delay: 0.2s;">
+                    <div class="pixel-checkbox" onclick="this.classList.toggle('checked')"></div>
+                    <div class="checklist-text">
+                        <div class="checklist-title">.NET SDK 8.0 or higher</div>
+                        <a href="https://dotnet.microsoft.com/en-us/download" target="_blank" class="checklist-link">Download .NET SDK →</a>
+                    </div>
+                </div>
+                
+                <div class="checklist-item animate-on-scroll" style="transition-delay: 0.3s;">
+                    <div class="pixel-checkbox" onclick="this.classList.toggle('checked')"></div>
+                    <div class="checklist-text">
+                        <div class="checklist-title">Ollama</div>
+                        <a href="https://ollama.com/" target="_blank" class="checklist-link">Download Ollama →</a>
+                    </div>
+                </div>
+                
+                <div class="checklist-item animate-on-scroll" style="transition-delay: 0.4s;">
+                    <div class="pixel-checkbox" onclick="this.classList.toggle('checked')"></div>
+                    <div class="checklist-text">
+                        <div class="checklist-title">Gemma 3n Model</div>
+                        <span style="color: var(--golden-sun); font-family: monospace;">ollama pull gemma3n:e4b</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Video Presentation -->
+   `
+
+    <!-- Attribution -->
+    <section id="attribution">
+        <div class="section-content">
+            <h2 class="section-title animate-on-scroll">Attribution & Credits</h2>
+            
+            <div class="credits-grid">
+                <div class="credit-card animate-on-scroll" style="transition-delay: 0.1s;">
+                    <div class="credit-icon">🎨</div>
+                    <h3 class="credit-title">Game Assets</h3>
+                    <p class="credit-desc">Sprites from Kenney's asset store</p>
+                    <a href="https://kenney.nl/assets" target="_blank" class="pixel-link">Visit Kenney.nl</a>
+                    <p style="font-size: 16px; margin-top: 15px; color: var(--golden-sun);">Released under CC0 Public Domain</p>
+                </div>
+                
+                <div class="credit-card animate-on-scroll" style="transition-delay: 0.2s;">
+                    <div class="credit-icon">🔊</div>
+                    <h3 class="credit-title">Audio Assets</h3>
+                    <p class="credit-desc">Yellowstone National Park Sound Library</p>
+                    <a href="https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm" target="_blank" class="pixel-link">Visit NPS Sound Library</a>
+                    <p style="font-size: 16px; margin-top: 15px; color: var(--golden-sun);">Public Domain</p>
+                </div>
+                
+                <div class="credit-card animate-on-scroll" style="transition-delay: 0.3s;">
+                    <div class="credit-icon">💎</div>
+                    <h3 class="credit-title">AI Model</h3>
+                    <p class="credit-desc">Google Gemma 3n</p>
+                    <p style="font-size: 16px; margin-top: 15px; color: var(--golden-sun);">Google Gemma 3n Impact Challenge</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contributing -->
+    <section id="contributing">
+        <div class="section-content">
+            <h2 class="section-title animate-on-scroll">Support & Contribute</h2>
+            
+            <div class="contribute-grid">
+                <div class="sponsor-card animate-on-scroll" style="transition-delay: 0.1s;">
+                    <div class="sponsor-icon">☕</div>
+                    <h4>Buy Me a Coffee</h4>
+                    <p style="font-size: 18px; margin: 15px 0;">Support the project development</p>
+                    <a href="https://github.com/sponsors/harsh77788" target="_blank" class="pixel-btn">Sponsor on GitHub</a>
+                </div>
+                
+                <div class="stats-card animate-on-scroll" style="transition-delay: 0.2s;">
+                    <div class="stat-number" id="stars">⭐ 0</div>
+                    <p class="stat-label">Stars on GitHub</p>
+                    <p style="font-size: 16px; margin-top: 20px; color: var(--golden-sun);">Help us grow! 🌟</p>
+                </div>
+            </div>
+            
+           
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="grass-border">
+            <script>
+                // Generate grass blades dynamically
+                for (let i = 0; i < 80; i++) {
+                    document.write(`<div class="grass-blade" style="left: ${i * 15 + Math.random() * 10}px; height: ${30 + Math.random() * 20}px; animation-delay: ${Math.random() * 2}s;"></div>`);
+                }
+            </script>
+        </div>
+        <div class="footer-content">
+            <!-- Footer NPC -->
+            <svg class="footer-npc" viewBox="0 0 64 80" xmlns="http://www.w3.org/2000/svg">
+                <rect x="20" y="0" width="24" height="24" fill="#5c3d2e"/>
+                <rect x="16" y="24" width="32" height="40" fill="#2d5a27"/>
+                <rect x="24" y="64" width="6" height="16" fill="#5c3d2e"/>
+                <rect x="34" y="64" width="6" height="16" fill="#5c3d2e"/>
+                <rect x="8" y="28" width="12" height="8" fill="#f5e6c8"/>
+                <rect x="44" y="28" width="12" height="8" fill="#f5e6c8"/>
+                <rect x="28" y="30" width="8" height="8" fill="#1a2a3a"/>
+                <rect x="22" y="8" width="4" height="4" fill="#ffd93d"/>
+                <rect x="38" y="8" width="4" height="4" fill="#ffd93d"/>
+            </svg>
+            
+            <a href="https://github.com/harsh77788" target="_blank" class="footer-github">
+                <span class="footer-github-icon">🐙</span>
+                <span>github.com/harsh77788</span>
+            </a>
+            <p class="footer-attribution">Built by harsh for the Raptors Community hackathon</p>
+            <p class="footer-copyright">© 2026 Local LLM NPC. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Loading Screen
+        const loadingBar = document.getElementById('loading-bar');
+        const loadingScreen = document.getElementById('loading-screen');
+        let progress = 0;
+        
+        const loadingMessages = [
+            'Growing your garden...',
+            'Planting AI seeds...',
+            'Watering conversations...',
+            'Harvesting knowledge...',
+            'Sprouting NPCs...'
+        ];
+        
+        const loadingInterval = setInterval(() => {
+            progress += Math.random() * 15;
+            if (progress >= 100) {
+                progress = 100;
+                clearInterval(loadingInterval);
+                setTimeout(() => {
+                    loadingScreen.classList.add('hidden');
+                    initParticles();
+                }, 500);
+            }
+            loadingBar.style.width = progress + '%';
+            document.querySelector('.loading-text').textContent = 
+                loadingMessages[Math.floor(Math.random() * loadingMessages.length)];
+        }, 200);
+
+        // Particle System
+        function initParticles() {
+            const canvas = document.getElementById('particle-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            class Particle {
+                constructor() {
+                    this.reset();
+                }
+
+                reset() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.size = Math.random() * 12 + 6;
+                    this.speedX = (Math.random() - 0.5) * 0.8;
+                    this.speedY = Math.random() * 0.5 + 0.3;
+                    this.opacity = Math.random() * 0.6 + 0.3;
+                    this.rotation = Math.random() * 360;
+                    this.rotationSpeed = (Math.random() - 0.5) * 3;
+                    this.color = ['#2d5a27', '#98d8aa', '#f4a261', '#ffd93d', '#e74c3c'][Math.floor(Math.random() * 5)];
+                }
+
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    this.rotation += this.rotationSpeed;
+
+                    if (this.y > canvas.height) {
+                        this.y = -20;
+                        this.x = Math.random() * canvas.width;
+                    }
+                    if (this.x > canvas.width || this.x < 0) {
+                        this.speedX *= -1;
+                    }
+                }
+
+                draw() {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.rotation * Math.PI / 180);
+                    ctx.globalAlpha = this.opacity;
+                    ctx.fillStyle = this.color;
+                    
+                    // Draw pixel art leaf shape
+                    ctx.beginPath();
+                    ctx.moveTo(0, -this.size / 2);
+                    ctx.lineTo(this.size / 2, 0);
+                    ctx.lineTo(0, this.size / 2);
+                    ctx.lineTo(-this.size / 2, 0);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    ctx.restore();
+                }
+            }
+
+            const particles = Array.from({ length: 25 }, () => new Particle());
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.update();
+                    p.draw();
+                });
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        // Floating Sprites in Hero
+        function createHeroSprites() {
+            const container = document.getElementById('hero-sprites');
+            const spriteTypes = ['leaf', 'flower', 'butterfly', 'sparkle'];
+            
+            for (let i = 0; i < 20; i++) {
+                const sprite = document.createElement('div');
+                sprite.className = 'pixel-sprite';
+                sprite.style.left = Math.random() * 100 + '%';
+                sprite.style.top = Math.random() * 80 + '%';
+                sprite.style.animationDelay = Math.random() * 5 + 's';
+                sprite.style.opacity = 0.4 + Math.random() * 0.4;
+                sprite.style.zIndex = '5';
+                
+                const type = spriteTypes[Math.floor(Math.random() * spriteTypes.length)];
+                let svg = '';
+                
+                if (type === 'leaf') {
+                    svg = `<svg width="24" height="24" viewBox="0 0 24 24">
+                        <path d="M12 2 Q4 12 12 22 Q20 12 12 2" fill="#2d5a27"/>
+                        <path d="M12 5 Q8 12 12 20" stroke="#1a3d1a" stroke-width="2" fill="none"/>
+                    </svg>`;
+                } else if (type === 'flower') {
+                    svg = `<svg width="20" height="20" viewBox="0 0 20 20">
+                        <circle cx="10" cy="10" r="6" fill="#ffd93d"/>
+                        <circle cx="5" cy="5" r="4" fill="#e74c3c"/>
+                        <circle cx="15" cy="5" r="4" fill="#e74c3c"/>
+                        <circle cx="5" cy="15" r="4" fill="#e74c3c"/>
+                        <circle cx="15" cy="15" r="4" fill="#e74c3c"/>
+                    </svg>`;
+                } else if (type === 'butterfly') {
+                    svg = `<svg width="24" height="24" viewBox="0 0 24 24">
+                        <ellipse cx="7" cy="12" rx="6" ry="10" fill="#d4a5ff"/>
+                        <ellipse cx="17" cy="12" rx="6" ry="10" fill="#d4a5ff"/>
+                        <rect x="11" y="6" width="2" height="16" fill="#1a2a3a"/>
+                    </svg>`;
+                } else {
+                    svg = `<svg width="16" height="16" viewBox="0 0 16 16">
+                        <rect x="6" y="0" width="4" height="4" fill="#ffd93d"/>
+                        <rect x="0" y="6" width="4" height="4" fill="#ffd93d"/>
+                        <rect x="12" y="6" width="4" height="4" fill="#ffd93d"/>
+                        <rect x="6" y="12" width="4" height="4" fill="#ffd93d"/>
+                    </svg>`;
+                }
+                
+                sprite.innerHTML = svg;
+                container.appendChild(sprite);
+            }
+        }
+        createHeroSprites();
+
+        // Intersection Observer for Scroll Animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    
+                    // Typewriter effect for solution features
+                    if (entry.target.classList.contains('solution-feature')) {
+                        const text = entry.target.querySelector('.feature-name');
+                        if (text && !text.classList.contains('typed')) {
+                            text.classList.add('typed');
+                        }
+                    }
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.animate-on-scroll').forEach(el => {
+            observer.observe(el);
+        });
+
+        // Accordion
+        document.querySelectorAll('.accordion-header').forEach(header => {
+            header.addEventListener('click', () => {
+                const item = header.parentElement;
+                const wasActive = item.classList.contains('active');
+                
+                document.querySelectorAll('.accordion-item').forEach(i => {
+                    i.classList.remove('active');
+                });
+                
+                if (!wasActive) {
+                    item.classList.add('active');
+                }
+            });
+        });
+
+        // Tab System
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            document.querySelector(`[onclick="showTab('${tabId}')"]`).classList.add('active');
+            
+            // Trigger animations for new tab content
+            const tabContent = document.getElementById(tabId);
+            tabContent.querySelectorAll('.animate-on-scroll').forEach(el => {
+                el.classList.add('visible');
+            });
+        }
+
+        // Copy Code
+        function copyCode(btn) {
+            const codeBlock = btn.parentElement;
+            const text = codeBlock.textContent.replace('Copy', '').trim();
+            navigator.clipboard.writeText(text).then(() => {
+                const original = btn.textContent;
+                btn.textContent = '✓ Copied!';
+                btn.style.background = '#2d5a27';
+                setTimeout(() => {
+                    btn.textContent = original;
+                    btn.style.background = '';
+                }, 1500);
+            });
+        }
+
+        // Smooth Scroll
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Parallax for Hero Sprites
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            document.querySelectorAll('.hero-sprites .pixel-sprite').forEach((sprite, i) => {
+                const speed = 0.1 + (i * 0.02);
+                sprite.style.transform = `translateY(${scrolled * speed}px)`;
+            });
+        });
+
+        // Fetch GitHub Stars (optional - will fail gracefully)
+        fetch('https://api.github.com/repos/harsh77788/local-llm-npc')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('stars').textContent = '⭐ ' + data.stargazers_count;
+            })
+            .catch(() => {});
+    </script>
+</body>
+</html>
